@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CloudBite — AWS Food Delivery Platform</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 0;
+      background: #f5f7fa;
+      color: #1f2937;
+      line-height: 1.5;
+    }
+    header {
+      background: #1e293b;
+      color: #ffffff;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header a { color: #ffffff; text-decoration: none; font-weight: bold; margin-left: 16px; }
+    header a:hover { text-decoration: underline; }
+    .brand { font-size: 20px; font-weight: bold; margin-left: 0; }
+    .container { max-width: 960px; margin: 28px auto; padding: 0 16px; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .btn {
+      display: inline-block;
+      background: #ea580c;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: bold;
+      margin-right: 10px;
+    }
+    .btn-secondary { background: #334155; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; }
+    th { background: #f1f5f9; }
+    .notice {
+      background: #fff7ed;
+      border-left: 4px solid #ea580c;
+      padding: 12px 14px;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="{{ url_for('index') }}">CloudBite</a>
+    <nav>
+      {% if current_user %}
+        <a href="{{ url_for('dashboard') }}">Dashboard ({{ current_user.role_label }})</a>
+      {% else %}
+        <a href="{{ url_for('login') }}">Log In</a>
+        <a href="{{ url_for('register') }}">Register</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <h1>CloudBite — Cloud-Native Food Delivery Lab</h1>
+      <p>
+        A beginner-friendly AWS web application demonstrating role-based food delivery
+        coordination across <strong>Customers</strong>, <strong>Restaurant Kitchens</strong>,
+        and <strong>Delivery Riders</strong> using Flask, Amazon DynamoDB, Amazon SNS, IAM, and EC2.
+      </p>
+      <p>
+        {% if current_user %}
+          <a class="btn" href="{{ url_for('dashboard') }}">Open Role Dashboard</a>
+        {% else %}
+          <a class="btn" href="{{ url_for('register') }}">Create Test Account</a>
+          <a class="btn btn-secondary" href="{{ url_for('login') }}">Log In</a>
+        {% endif %}
+      </p>
+      <div class="notice">
+        <strong>Lab Safety Note:</strong> Use synthetic test names, addresses, and emails only.
+        Real deployments must use HTTPS and private customer notification routing.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Sample Synthetic Menu</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Restaurant</th>
+            <th>Description</th>
+            <th>Price</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in menu_items %}
+          <tr>
+            <td><strong>{{ item.name }}</strong></td>
+            <td>{{ item.restaurant }}</td>
+            <td>{{ item.description }}</td>
+            <td>${{ "%.2f"|format(item.price) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>

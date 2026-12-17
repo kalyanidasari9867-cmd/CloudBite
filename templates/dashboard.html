@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — CloudBite</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 0;
+      background: #f5f7fa;
+      color: #1f2937;
+      line-height: 1.45;
+    }
+    header {
+      background: #1e293b;
+      color: #ffffff;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header a { color: #ffffff; text-decoration: none; font-weight: bold; }
+    .nav-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .role-badge {
+      background: #ea580c;
+      color: #ffffff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .logout-btn {
+      background: #475569;
+      color: #ffffff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .container { max-width: 1120px; margin: 24px auto; padding: 0 16px; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .flash { padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; font-size: 14px; }
+    .flash-error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .flash-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .flash-warning { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; }
+    input, select {
+      width: 100%;
+      padding: 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 14px;
+      background: #ffffff;
+    }
+    .btn {
+      background: #ea580c;
+      color: #ffffff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 14px;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn:hover { background: #c2410c; }
+    .btn-blue { background: #2563eb; }
+    .btn-blue:hover { background: #1d4ed8; }
+    .btn-green { background: #16a34a; }
+    .btn-green:hover { background: #15803d; }
+    .btn-slate { background: #334155; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; }
+    .status-pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .status-PLACED { background: #dbeafe; color: #1e40af; }
+    .status-PREPARING { background: #fef3c7; color: #92400e; }
+    .status-READY_FOR_PICKUP { background: #ede9fe; color: #5b21b6; }
+    .status-OUT_FOR_DELIVERY { background: #ffedd5; color: #9a3412; }
+    .status-DELIVERED { background: #dcfce7; color: #166534; }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .info-bar {
+      font-size: 13px;
+      color: #475569;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+    }
+    .table-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="{{ url_for('index') }}" style="font-size:20px;">CloudBite</a>
+    <div class="nav-right">
+      <span>Signed in as <strong>{{ current_user.name }}</strong> ({{ current_user.email }})</span>
+      <span class="role-badge">{{ current_user.role_label }}</span>
+      <form method="POST" action="{{ url_for('logout') }}" style="margin:0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="logout-btn">Log Out</button>
+      </form>
+    </div>
+  </header>
+
+  <div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="info-bar">
+      <strong>AWS Integration Status:</strong>
+      Region: <code>{{ aws_region }}</code> |
+      DynamoDB Table: <code>{{ orders_table }}</code> |
+      SNS Alerts:
+      {% if sns_configured %}
+        <span style="color:#166534; font-weight:bold;">Configured (shared lab topic; subscribers must confirm email)</span>
+      {% else %}
+        <span style="color:#92400e; font-weight:bold;">Not configured (set SNS_TOPIC_ARN env var)</span>
+      {% endif %}
+    </div>
+
+    {% if current_user.role == 'customer' %}
+    <div class="card">
+      <h2 style="margin-top:0;">Place a New Food Order</h2>
+      <form method="POST" action="{{ url_for('create_order') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="grid-form">
+          <div>
+            <label for="item_id">Menu Item</label>
+            <select id="item_id" name="item_id" required>
+              {% for item in menu_items %}
+                <option value="{{ item.id }}">
+                  {{ item.name }} ({{ item.restaurant }}) — ${{ "%.2f"|format(item.price) }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="quantity">Quantity (1–10)</label>
+            <input id="quantity" name="quantity" type="number" min="1" max="10" value="1" required>
+          </div>
+          <div>
+            <label for="delivery_address">Synthetic Delivery Address</label>
+            <input id="delivery_address" name="delivery_address" type="text" required minlength="3" maxlength="150" placeholder="101 Lab Street, Apt 2B">
+          </div>
+          <div>
+            <button type="submit" class="btn" style="width:100%;">Place Order</button>
+          </div>
+        </div>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="toolbar">
+        <div>
+          <h2 style="margin:0;">
+            {% if current_user.role == 'customer' %}
+              My Orders
+            {% elif current_user.role == 'kitchen' %}
+              Kitchen Live Order Queue
+            {% else %}
+              Rider Delivery Board (Available &amp; Assigned)
+            {% endif %}
+          </h2>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <label style="margin:0; font-weight:normal; display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="autoRefreshToggle" style="width:auto;">
+            Auto-refresh every 10s
+          </label>
+          <a href="{{ url_for('dashboard') }}" class="btn btn-slate">Refresh Now</a>
+        </div>
+      </div>
+
+      {% if orders %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Restaurant &amp; Item</th>
+              <th>Total</th>
+              <th>Customer / Address</th>
+              <th>Status</th>
+              <th>Assigned Rider</th>
+              <th>Updated (UTC)</th>
+              {% if current_user.role in ['kitchen', 'rider'] %}
+                <th>Action</th>
+              {% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+            <tr>
+              <td><strong>{{ order.order_id }}</strong></td>
+              <td>
+                <strong>{{ order.item_name }}</strong> &times; {{ order.quantity }}<br>
+                <span style="color:#475569;">{{ order.restaurant_name }}</span>
+              </td>
+              <td>${{ "%.2f"|format(order.total_price) }}</td>
+              <td>
+                {{ order.customer_name }}<br>
+                <span style="color:#475569;">{{ order.delivery_address }}</span>
+              </td>
+              <td>
+                <span class="status-pill status-{{ order.status }}">{{ order.status }}</span>
+              </td>
+              <td>
+                {% if order.rider_name %}
+                  {{ order.rider_name }}<br>
+                  <span style="color:#475569; font-size:12px;">{{ order.rider_email }}</span>
+                {% else %}
+                  <span style="color:#94a3b8;">Unassigned</span>
+                {% endif %}
+              </td>
+              <td>{{ order.updated_at }}</td>
+
+              {% if current_user.role == 'kitchen' %}
+              <td>
+                {% if order.status == 'PLACED' %}
+                  <form method="POST" action="{{ url_for('kitchen_advance', order_id=order.order_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="next_status" value="PREPARING">
+                    <button type="submit" class="btn btn-blue">Start Preparing</button>
+                  </form>
+                {% elif order.status == 'PREPARING' %}
+                  <form method="POST" action="{{ url_for('kitchen_advance', order_id=order.order_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="next_status" value="READY_FOR_PICKUP">
+                    <button type="submit" class="btn btn-green">Mark Ready for Pickup</button>
+                  </form>
+                {% else %}
+                  <span style="color:#64748b;">No kitchen action</span>
+                {% endif %}
+              </td>
+              {% elif current_user.role == 'rider' %}
+              <td>
+                {% if order.status == 'READY_FOR_PICKUP' %}
+                  <form method="POST" action="{{ url_for('rider_claim', order_id=order.order_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn">Claim &amp; Pick Up</button>
+                  </form>
+                {% elif order.status == 'OUT_FOR_DELIVERY' and order.rider_email == current_user.email %}
+                  <form method="POST" action="{{ url_for('rider_deliver', order_id=order.order_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn btn-green">Mark Delivered</button>
+                  </form>
+                {% else %}
+                  <span style="color:#64748b;">Completed</span>
+                {% endif %}
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p style="color:#64748b; margin-top:14px;">
+          No orders to display for your role yet.
+        </p>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var toggle = document.getElementById("autoRefreshToggle");
+      var storageKey = "cloudbite_auto_refresh";
+      var timerId = null;
+
+      function updateTimer() {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        if (toggle && toggle.checked) {
+          timerId = setInterval(function () {
+            window.location.reload();
+          }, 10000);
+        }
+      }
+
+      if (toggle) {
+        toggle.checked = localStorage.getItem(storageKey) === "1";
+        updateTimer();
+        toggle.addEventListener("change", function () {
+          localStorage.setItem(storageKey, toggle.checked ? "1" : "0");
+          updateTimer();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

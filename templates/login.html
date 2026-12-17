@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log In — CloudBite</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 0;
+      background: #f5f7fa;
+      color: #1f2937;
+    }
+    header {
+      background: #1e293b;
+      color: #ffffff;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header a { color: #ffffff; text-decoration: none; font-weight: bold; margin-left: 16px; }
+    .container { max-width: 440px; margin: 40px auto; padding: 0 16px; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 24px;
+    }
+    label { display: block; font-weight: bold; margin-top: 14px; margin-bottom: 6px; }
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    button {
+      width: 100%;
+      margin-top: 18px;
+      padding: 11px;
+      background: #ea580c;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #c2410c; }
+    .flash { padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; font-size: 14px; }
+    .flash-error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .flash-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .flash-warning { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .muted { font-size: 14px; color: #475569; margin-top: 16px; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="{{ url_for('index') }}" style="margin-left:0; font-size:20px;">CloudBite</a>
+    <nav>
+      <a href="{{ url_for('index') }}">Home</a>
+      <a href="{{ url_for('register') }}">Register</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <h1 style="margin-top:0;">Log In</h1>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" required placeholder="customer@example.com">
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required placeholder="Enter your password">
+
+        <button type="submit">Log In</button>
+      </form>
+
+      <p class="muted">
+        Need a test account? <a href="{{ url_for('register') }}">Register here</a>.
+      </p>
+    </div>
+  </div>
+</body>
+</html>
